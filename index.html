@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>SYSTEM // Solo Leveling Hatırlatıcı</title>
+  <meta name="theme-color" content="#01050e" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="Solo Leveling tarzı seviye atlamalı görev ve hatırlatıcı sistemi" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- Shared SVG Symbol Definitions (reused by all cards via <use> to minimize DOM nodes) -->
+  <svg id="sl-svg-defs" class="sr-only" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <symbol id="sl-blade-l-blue" viewBox="0 0 12 100" preserveAspectRatio="none">
+        <polygon points="0,2 9,0 12,8 12,43 8,50 12,57 12,92 8,100 0,96" fill="var(--blade-deep, #0f3d94)" opacity="0.55"/>
+        <polygon points="2,6 9,3 10,9 10,44 6,50 10,56 10,91 7,96 2,93" fill="var(--blade-main, #3594ff)" opacity="0.9"/>
+        <polygon points="4,12 8,10 8,44 5,50 8,56 8,90 4,88" fill="var(--blade-core, #a8dcff)" opacity="0.85"/>
+        <line x1="6" y1="14" x2="6" y2="86" stroke="#ffffff" stroke-width="1.1" vector-effect="non-scaling-stroke" opacity="0.8"/>
+      </symbol>
+      <symbol id="sl-blade-r-blue" viewBox="0 0 12 100" preserveAspectRatio="none">
+        <polygon points="12,2 3,0 0,8 0,43 4,50 0,57 0,92 4,100 12,96" fill="var(--blade-deep, #0f3d94)" opacity="0.55"/>
+        <polygon points="10,6 3,3 2,9 2,44 6,50 2,56 2,91 5,96 10,93" fill="var(--blade-main, #3594ff)" opacity="0.9"/>
+        <polygon points="8,12 4,10 4,44 7,50 4,56 4,90 8,88" fill="var(--blade-core, #a8dcff)" opacity="0.85"/>
+        <line x1="6" y1="14" x2="6" y2="86" stroke="#ffffff" stroke-width="1.1" vector-effect="non-scaling-stroke" opacity="0.8"/>
+      </symbol>
+      <symbol id="sl-blade-l-danger" viewBox="0 0 12 100" preserveAspectRatio="none">
+        <polygon points="0,2 9,0 12,8 12,43 8,50 12,57 12,92 8,100 0,96" fill="#7f1d2d" opacity="0.55"/>
+        <polygon points="2,6 9,3 10,9 10,44 6,50 10,56 10,91 7,96 2,93" fill="#e54860" opacity="0.9"/>
+        <polygon points="4,12 8,10 8,44 5,50 8,56 8,90 4,88" fill="#fda4af" opacity="0.85"/>
+        <line x1="6" y1="14" x2="6" y2="86" stroke="#ffffff" stroke-width="1.1" vector-effect="non-scaling-stroke" opacity="0.8"/>
+      </symbol>
+      <symbol id="sl-blade-r-danger" viewBox="0 0 12 100" preserveAspectRatio="none">
+        <polygon points="12,2 3,0 0,8 0,43 4,50 0,57 0,92 4,100 12,96" fill="#7f1d2d" opacity="0.55"/>
+        <polygon points="10,6 3,3 2,9 2,44 6,50 2,56 2,91 5,96 10,93" fill="#e54860" opacity="0.9"/>
+        <polygon points="8,12 4,10 4,44 7,50 4,56 4,90 8,88" fill="#fda4af" opacity="0.85"/>
+        <line x1="6" y1="14" x2="6" y2="86" stroke="#ffffff" stroke-width="1.1" vector-effect="non-scaling-stroke" opacity="0.8"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <div id="rarity-burst-overlay" aria-hidden="true"></div>
+  <div id="toast-container" aria-live="polite"></div>
+
+  <div class="app-shell">
+
+    <!-- COMPACT MINI HUD HEADER -->
+    <div class="holo-stage">
+      <header class="holo-card" data-holo-tilt="7" data-sl-frame="blue">
+        <div class="holo-inner">
+          <div class="hud-wrap">
+            <div class="hud-top-row">
+              <div class="hud-identity">
+                <div id="hunter-rank-badge" class="rank-badge">
+                  <span class="rank-badge-label font-photo">RANK</span>
+                  <span id="ui-rank-letter" class="rank-badge-letter font-status glow-ice">E</span>
+                </div>
+                <div style="min-width:0;flex:1;">
+                  <button type="button" id="btn-edit-name" class="hud-name-btn" title="İsmi Düzenle" aria-label="Oyuncu adını düzenle">
+                    <h1 id="ui-player-name" class="hud-player-name font-status glow-soft truncate">Sung Jin-Woo</h1>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.55;flex-shrink:0;"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                  </button>
+                  <div id="ui-job-badge" class="hud-subtitle font-photo truncate">[ İnsan • Savaşçı ]</div>
+                </div>
+              </div>
+
+              <div class="hud-actions">
+                <button type="button" id="btn-open-settings" class="holo-btn holo-btn-subtle icon-btn" title="Sistem Ayarları" aria-label="Sistem Ayarları">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+                <button type="button" id="btn-new-quest" class="holo-btn holo-btn-primary desktop-only">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                  <span>Görev Ekle</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="hud-bottom-row">
+              <div class="hud-stats-pills font-status">
+                <span>SEVİYE <strong id="ui-level" class="glow-ice">1</strong></span>
+                <span>SERİ: <strong id="ui-streak">1</strong> GÜN</span>
+                <span>ALTIN: <strong id="ui-gold">80</strong></span>
+                <span id="ui-boost-badge" class="hidden glow-ice">2× XP</span>
+              </div>
+
+              <div class="hud-xp-wrap">
+                <div class="hud-xp-meta font-photo">
+                  <span>XP</span>
+                  <span id="ui-xp-text">20 / 100 XP</span>
+                </div>
+                <div class="bar-track">
+                  <div id="ui-xp-bar" class="bar-fill" style="width: 20%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+    </div>
+
+    <!-- DUE REMINDERS ALARM BANNER -->
+    <div id="due-alert-banner" class="hidden holo-stage">
+      <div class="holo-card variant-danger" data-holo-tilt="7" data-sl-frame="danger">
+        <div class="holo-inner">
+          <div class="panel-header-row">
+            <div style="display:flex;flex-direction:column;gap:4px;">
+              <div class="sys-title-box">
+                <div class="sys-excl-box"><div class="sys-excl-circle">!</div></div>
+                <div class="sys-name-box">SİSTEM ALARMI</div>
+              </div>
+              <p id="due-alert-text" style="margin:4px 0 0;font-size:14px;color:#fff1f2;"></p>
+              <p style="margin:0;font-size:12px;color:rgba(253,164,175,0.85);">[ SİSTEM EMRİNE UYULMAZSA HP KAYBI UYGULANIR. ]</p>
+            </div>
+            <div class="btn-group">
+              <button type="button" id="btn-due-snooze" class="holo-btn holo-btn-subtle">+10 Dk Ertele</button>
+              <button type="button" id="btn-due-complete" class="holo-btn holo-btn-danger">Tamamladım ✓</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DESKTOP TOP NAVIGATION -->
+    <nav class="desktop-nav" aria-label="Ana sekmeler">
+      <button type="button" data-tab="quests" class="tab-btn active holo-btn holo-btn-primary">
+        <span>[ GÖREVLER ]</span>
+        <span id="badge-active-count">0</span>
+      </button>
+      <button type="button" data-tab="status" class="tab-btn holo-btn holo-btn-subtle">
+        <span>[ DURUM ]</span>
+        <span id="badge-stat-points" class="hidden">+0</span>
+      </button>
+      <button type="button" data-tab="spin" class="tab-btn holo-btn holo-btn-subtle">
+        <span>[ IRK · SINIF · ÜNVAN ]</span>
+        <span id="badge-free-spins">3</span>
+      </button>
+      <button type="button" data-tab="shop" class="tab-btn holo-btn holo-btn-subtle">
+        <span>[ MAĞAZA &amp; BOSS ]</span>
+      </button>
+      <button type="button" data-tab="shadows" class="tab-btn holo-btn holo-btn-subtle">
+        <span>[ GÖLGE ORDUSU ]</span>
+        <span id="badge-achievements" class="hidden">!</span>
+      </button>
+    </nav>
+
+    <!-- MAIN CONTENT GRID -->
+    <main class="main-grid">
+
+      <!-- PANEL 1: QUEST INFO -->
+      <section id="panel-quests" class="col-quests holo-stage">
+        <div class="holo-card" data-holo-tilt="7" data-sl-frame="blue">
+          <div class="holo-inner panel-section-stack">
+            <div class="panel-header-row">
+              <div class="sys-title-box">
+                <div class="sys-excl-box"><div class="sys-excl-circle">!</div></div>
+                <div class="sys-name-box">GÖREV LİSTESİ</div>
+              </div>
+              <span class="goal-heading">HEDEF</span>
+            </div>
+
+            <!-- INSTANT DUNGEON (POMODORO) FOCUS BAR -->
+            <div id="dungeon-bar" class="dungeon-bar hidden">
+              <div class="dungeon-top">
+                <div style="min-width:0;">
+                  <div class="field-label" style="color:var(--ice);">[ ODAK ZİNDANI // POMODORO ]</div>
+                  <div id="dungeon-quest-name" class="truncate" style="font-size:13.5px;font-weight:600;color:#fff;margin-top:2px;">Serbest Odak Zindanı</div>
+                </div>
+                <div id="dungeon-timer-disp" class="dungeon-clock font-status glow-ice">25:00</div>
+              </div>
+              <div class="bar-track" style="height:5px;">
+                <div id="dungeon-progress-bar" class="bar-fill" style="width:0%"></div>
+              </div>
+              <div class="dungeon-controls">
+                <div class="btn-group">
+                  <button type="button" data-dmin="15" class="dmin-btn sys-chip font-status">15 DK</button>
+                  <button type="button" data-dmin="25" class="dmin-btn sys-chip is-selected font-status">25 DK</button>
+                  <button type="button" data-dmin="45" class="dmin-btn sys-chip font-status">45 DK</button>
+                </div>
+                <div class="btn-group">
+                  <button type="button" id="btn-dungeon-toggle" class="holo-btn holo-btn-primary">Başlat</button>
+                  <button type="button" id="btn-dungeon-close" class="holo-btn holo-btn-subtle">Kapat</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- ONBOARDING HINT -->
+            <div id="onboarding-hint" class="onboarding-hint hidden">
+              <span><strong>[ REHBER ]</strong> Görev kutucuğuna dokunarak XP &amp; Altın kazan, seviyeni yükselt.</span>
+              <button type="button" id="btn-dismiss-hint" class="holo-btn holo-btn-subtle" style="min-height:32px;padding:4px 10px;">Tamam</button>
+            </div>
+
+            <!-- QUICK-ADD SINGLE-LINE FORM -->
+            <form id="form-quick-add" class="quick-add-form">
+              <span style="color:var(--ice-muted);font-size:18px;font-weight:700;user-select:none;flex-shrink:0;">+</span>
+              <input id="input-quick-add" type="text" autocomplete="off" enterkeyhint="done" placeholder="Hızlı görev (örn: 19:30 fatura öde)..." class="quick-add-input" />
+              <button type="button" id="btn-quick-type" class="quick-type-btn sys-chip font-status" title="Görev tipini değiştir">Günlük</button>
+              <button type="submit" class="holo-btn holo-btn-subtle" style="flex-shrink:0;">Ekle</button>
+            </form>
+
+            <!-- QUEST ROWS -->
+            <div id="quest-list" class="quest-list"></div>
+
+            <!-- TOOLBAR & FILTERS -->
+            <div class="toolbar-wrap">
+              <div class="toolbar-row">
+                <div class="btn-group">
+                  <button type="button" data-filter="all" class="filter-btn active holo-btn holo-btn-primary">Aktif</button>
+                  <button type="button" data-filter="completed" class="filter-btn holo-btn holo-btn-subtle">Biten</button>
+                  <button type="button" id="btn-toggle-filters" class="holo-btn holo-btn-subtle">Filtrele ▾</button>
+                </div>
+                <div class="btn-group">
+                  <button type="button" id="btn-open-dungeon" class="holo-btn holo-btn-subtle">Odak Zindanı</button>
+                  <button type="button" id="btn-open-templates" class="holo-btn holo-btn-subtle">Şablonlar</button>
+                  <button type="button" id="btn-prep-tomorrow" class="holo-btn holo-btn-subtle" title="Günlük rutin yenileme ve yarın için hazırlık">Yarına Hazırla</button>
+                </div>
+              </div>
+
+              <div id="advanced-filters-drawer" class="hidden" style="padding-top:10px;border-top:1px solid rgba(56,152,255,0.14);display:flex;flex-direction:column;gap:10px;">
+                <div class="toolbar-row">
+                  <div class="btn-group">
+                    <button type="button" data-filter="daily" class="filter-btn holo-btn holo-btn-subtle">Günlük</button>
+                    <button type="button" data-filter="timed" class="filter-btn holo-btn holo-btn-subtle">Zamanlı</button>
+                  </div>
+                  <div id="stat-filter-chips" class="btn-group">
+                    <button type="button" data-sfilter="ALL" class="sfilter-btn sys-chip is-selected font-status">Tümü</button>
+                    <button type="button" data-sfilter="STR" class="sfilter-btn sys-chip font-status">STR</button>
+                    <button type="button" data-sfilter="AGI" class="sfilter-btn sys-chip font-status">AGI</button>
+                    <button type="button" data-sfilter="VIT" class="sfilter-btn sys-chip font-status">VIT</button>
+                    <button type="button" data-sfilter="INT" class="sfilter-btn sys-chip font-status">INT</button>
+                    <button type="button" data-sfilter="PER" class="sfilter-btn sys-chip font-status">PER</button>
+                  </div>
+                </div>
+                <input id="input-search" type="search" placeholder="Görevlerde ara..." class="form-line-input" />
+              </div>
+            </div>
+
+            <!-- WARNING & DAILY BONUS -->
+            <div class="warning-box">
+              <p style="margin:0;font-size:12.5px;color:var(--ice-muted);max-width:420px;">
+                <strong style="color:var(--ice-bright);" class="glow-ice">UYARI:</strong> Günlük görevlerini tamamlamak seviyeni, HP/MP enerjini ve statlarını yükseltir.
+              </p>
+              <div class="daily-bonus-box">
+                <div class="hud-xp-meta">
+                  <span>GÜNLÜK BONUS</span>
+                  <span id="ui-daily-progress-text">0 / 3</span>
+                </div>
+                <div class="bar-track" style="height:5px;">
+                  <div id="ui-daily-bar" class="bar-fill" style="width: 0%"></div>
+                </div>
+                <button type="button" id="btn-claim-daily" class="hidden holo-btn holo-btn-primary" style="width:100%;margin-top:6px;">
+                  ÖDÜLÜ AL (+100 XP &amp; +50 ALTIN)
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 2: STATUS -->
+      <aside id="panel-status" class="col-status hidden holo-stage">
+        <div class="holo-card" data-holo-tilt="7" data-sl-frame="blue">
+          <div class="holo-inner panel-section-stack">
+            <div class="panel-header-row">
+              <div class="sys-title-box">
+                <div class="sys-excl-box"><div class="sys-excl-circle">!</div></div>
+                <div class="sys-name-box">DURUM // STATUS</div>
+              </div>
+              <span class="field-label">OYUNCU</span>
+            </div>
+
+            <div class="status-meta-grid font-status">
+              <div class="truncate"><span class="status-meta-label">AD:</span> <strong id="status-name" class="status-meta-val glow-soft">SUNG JIN-WOO</strong></div>
+              <div style="text-align:right;"><span class="status-meta-label">SEVİYE:</span> <strong id="status-level" class="status-meta-val glow-ice" style="font-size:17px;">1</strong></div>
+              <div class="truncate"><span class="status-meta-label">SINIF:</span> <strong id="status-job" class="status-meta-val">SAVAŞÇI</strong></div>
+              <div style="text-align:right;"><span class="status-meta-label">YORGUNLUK:</span> <strong id="status-fatigue" class="status-meta-val">0</strong></div>
+              <div class="truncate"><span class="status-meta-label">IRK:</span> <strong id="status-race" class="status-meta-val">İNSAN</strong></div>
+              <div class="truncate" style="text-align:right;"><span class="status-meta-label">ÜNVAN:</span> <strong id="status-title" class="status-meta-val">ZAYIF AVCI</strong></div>
+            </div>
+
+            <!-- DYNAMIC HP & MP BARS -->
+            <div class="bars-stack">
+              <div>
+                <div class="bar-label-row font-status">
+                  <span>HP: <strong id="ui-hp-text" style="color:#fff;">100 / 100</strong></span>
+                  <span id="ui-hp-pct" style="color:var(--ice-muted);">100%</span>
+                </div>
+                <div class="bar-track" style="height:6px;">
+                  <div id="ui-hp-bar" class="bar-fill bar-fill-hp" style="width: 100%"></div>
+                </div>
+              </div>
+              <div>
+                <div class="bar-label-row font-status">
+                  <span>MP: <strong id="ui-mp-text" style="color:#fff;">50 / 50</strong></span>
+                  <span id="ui-mp-pct" style="color:var(--ice-muted);">100%</span>
+                </div>
+                <div class="bar-track" style="height:6px;">
+                  <div id="ui-mp-bar" class="bar-fill bar-fill-mp" style="width: 100%"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="sys-diamond-divider"></div>
+
+            <!-- 5 STATS WITH 1-LINE GAMEPLAY EFFECT -->
+            <div id="stats-list" class="stats-grid"></div>
+
+            <div class="sys-diamond-divider"></div>
+
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <div class="panel-header-row font-status" style="font-size:15px;">
+                <span style="color:var(--ice-muted);letter-spacing:0.1em;">KALAN PUAN:</span>
+                <span id="ui-free-points" class="glow-ice" style="font-size:22px;font-weight:700;color:#fff;">2</span>
+              </div>
+              <div class="panel-header-row font-status" style="font-size:13.5px;">
+                <span style="color:var(--ice-muted);">SERİ KALKANI: <strong id="ui-shields" style="color:#fff;">1</strong></span>
+                <button type="button" id="btn-buy-shield" class="holo-btn holo-btn-subtle">Kalkan Al (60 Altın)</button>
+              </div>
+            </div>
+
+            <!-- RADAR SVG -->
+            <div style="display:flex;justify-content:center;">
+              <svg id="stat-radar" viewBox="0 0 220 190" style="width:190px;height:165px;"></svg>
+            </div>
+
+            <!-- WEEKLY / DAILY SUMMARY CARD -->
+            <div id="weekly-summary-card" class="summary-card">
+              <div class="hud-xp-meta" style="margin-bottom:6px;">
+                <span>HAFTALIK ÖZET (SON 7 GÜN)</span>
+                <span id="summary-today-badge" class="font-status" style="color:var(--ice-bright);">BUGÜN: 0</span>
+              </div>
+              <div id="summary-metrics-row" class="summary-metrics font-status">
+                <div class="summary-pill"><span class="summary-pill-label">GÖREV</span><strong id="summary-week-quests">0</strong></div>
+                <div class="summary-pill"><span class="summary-pill-label">XP</span><strong id="summary-week-xp">+0</strong></div>
+                <div class="summary-pill"><span class="summary-pill-label">EN ÇOK</span><strong id="summary-top-stat">—</strong></div>
+              </div>
+            </div>
+
+            <!-- 14-DAY ACTIVITY HEATMAP -->
+            <div style="padding-top:10px;border-top:1px solid rgba(56,152,255,0.16);display:flex;flex-direction:column;gap:8px;">
+              <div class="hud-xp-meta">
+                <span>14 GÜNLÜK AKTİVİTE</span>
+                <span id="heatmap-total">0 GÖREV</span>
+              </div>
+              <div id="activity-heatmap" class="heatmap-grid"></div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- PANEL 3: RACE, CLASS & TITLE SPIN -->
+      <section id="panel-spin" class="col-full hidden">
+        <div class="spin-grid">
+          <!-- RACE -->
+          <div class="holo-stage">
+            <div class="holo-card" data-holo-tilt="7" data-sl-frame="blue">
+              <div class="holo-inner panel-section-stack">
+                <div class="panel-header-row">
+                  <div class="sys-title-box">
+                    <div class="sys-excl-box"><div class="sys-excl-circle">!</div></div>
+                    <div class="sys-name-box">IRK ÇEVİRME</div>
+                  </div>
+                  <span id="spin-race-cost" class="field-label font-status">ÜCRETSİZ: 3</span>
+                </div>
+
+                <div id="roulette-win-race" class="roulette-window">
+                  <div class="roulette-reticle roulette-reticle-l" aria-hidden="true"></div>
+                  <div class="roulette-reticle roulette-reticle-r" aria-hidden="true"></div>
+                  <div class="roulette-motion-sheen" aria-hidden="true"></div>
+                  <div id="roulette-reel-race" class="roulette-reel">
+                    <div class="roulette-item">
+                      <div id="spin-race-rarity" class="roulette-rarity rarity-COMMON">COMMON</div>
+                      <div id="spin-race-name" class="roulette-name font-status glow-ice">İNSAN (HUMAN)</div>
+                      <div id="spin-race-bonus" class="roulette-bonus">Standart uyanış • Dengeli gelişim</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="spin-compare-race" class="spin-compare hidden"></div>
+
+                <div class="panel-header-row">
+                  <span class="font-status" style="color:var(--ice-muted);">ALTIN: <strong id="spin-gold-1" style="color:#fff;">80</strong></span>
+                  <button type="button" id="btn-spin-race" class="holo-btn holo-btn-primary" style="padding:8px 20px;">IRK ÇEVİR</button>
+                </div>
+
+                <div id="race-rates-list" class="rates-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- CLASS -->
+          <div class="holo-stage">
+            <div class="holo-card" data-holo-tilt="7" data-sl-frame="blue">
+              <div class="holo-inner panel-section-stack">
+                <div class="panel-header-row">
+                  <div class="sys-title-box">
+                    <div class="sys-excl-box"><div class="sys-excl-circle">!</div></div>
+                    <div class="sys-name-box">SINIF ÇEVİRME</div>
+                  </div>
+                  <span id="spin-class-cost" class="field-label font-status">ÜCRETSİZ: 3</span>
+                </div>
+
+                <div id="roulette-win-class" class="roulette-window">
+                  <div class="roulette-reticle roulette-reticle-l" aria-hidden="true"></div>
+                  <div class="roulette-reticle roulette-reticle-r" aria-hidden="true"></div>
+                  <div class="roulette-motion-sheen" aria-hidden="true"></div>
+                  <div id="roulette-reel-class" class="roulette-reel">
+                    <div class="roulette-item">
+                      <div id="spin-class-rarity" class="roulette-rarity rarity-COMMON">COMMON</div>
+                      <div id="spin-class-name" class="roulette-name font-status glow-ice">SAVAŞÇI (FIGHTER)</div>
+                      <div id="spin-class-bonus" class="roulette-bonus">+30 Max HP</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="spin-compare-class" class="spin-compare hidden"></div>
+
+                <div class="panel-header-row">
+                  <span class="font-status" style="color:var(--ice-muted);">ALTIN: <strong id="spin-gold-2" style="color:#fff;">80</strong></span>
+                  <button type="button" id="btn-spin-class" class="holo-btn holo-btn-primary" style="padding:8px 20px;">SINIF ÇEVİR</button>
+                </div>
+
+                <div id="class-rates-list" class="rates-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TITLE -->
+          <div class="holo-stage">
+            <div class="holo-card" data-holo-tilt="7" data-sl-frame="blue">
+              <div class="holo-inner panel-section-stack">
+                <div class="panel-header-row">
+                  <div class="sys-title-box">
+                    <div class="sys-excl-box"><div class="sys-excl-circle">!</div></div>
+                    <div class="sys-name-box">ÜNVAN ÇEVİRME</div>
+                  </div>
+                  <span id="spin-title-cost" class="field-label font-status">ÜCRETSİZ: 3</span>
+                </div>
+
+                <div id="roulette-win-title" class="roulette-window">
+                  <div class="roulette-reticle roulette-reticle-l" aria-hidden="true"></div>
+                  <div class="roulette-reticle roulette-reticle-r" aria-hidden="true"></div>
+                  <div class="roulette-motion-sheen" aria-hidden="true"></div>
+                  <div id="roulette-reel-title" class="roulette-reel">
+                    <div class="roulette-item">
+                      <div id="spin-title-rarity" class="roulette-rarity rarity-COMMON">COMMON</div>
+                      <div id="spin-title-name" class="roulette-name font-status glow-ice">ZAYIF AVCI</div>
+                      <div id="spin-title-bonus" class="roulette-bonus">Başlangıç ünvanı</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="spin-compare-title" class="spin-compare hidden"></div>
+
+                <div class="panel-header-row">
+                  <span class="font-status" style="color:var(--ice-muted);">ALTIN: <strong id="spin-gold-3" style="color:#fff;">80</strong></span>
+                  <button type="button" id="btn-spin-title" class="holo-btn holo-btn-primary" style="padding:8px 20px;">ÜNVAN ÇEVİR</button>
+                </div>
+
+                <div id="title-rates-list" class="rates-list"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 4: BOSS RAID & REAL-LIFE SHOP -->
+      <section id="panel-shop" class="col-full hidden shop-stack">
+        <div class="holo-stage">
+          <div id="boss-raid-card" class="holo-card" data-holo-tilt="7" data-sl-frame="blue">
+            <div class="boss-hit-flash" aria-hidden="true"></div>
+            <div class="holo-inner panel-section-stack">
+              <div class="panel-header-row">
+                <div class="sys-title-box">
+                  <div class="sys-excl-box"><div class="sys-excl-circle">!</div></div>
+                  <div class="sys-name-box">ZİNDAN PATRONU // BOSS</div>
+                </div>
+                <span id="boss-stage-label" class="field-label font-status">KAT 1 • ÖDÜL: +300 XP · +250 ALTIN · +2 HAK</span>
+              </div>
+
+              <div class="panel-header-row">
+                <div>
+                  <div id="boss-name" class="font-status glow-ice" style="font-size:22px;font-weight:700;color:#fff;text-transform:uppercase;">CEHENNEM KÖPEĞİ CERBERUS</div>
+                  <p style="margin:4px 0 0;font-size:12.5px;color:var(--ice-muted);">Tamamladığın her görev boss'a otomatik hasar verir. STR ve Gölge Ordusu hasarını artırır.</p>
+                </div>
+                <div class="font-status" style="text-align:right;flex-shrink:0;">
+                  <span style="font-size:12px;color:var(--ice-muted);">BOSS HP: </span>
+                  <strong id="boss-hp-text" class="glow-soft" style="font-size:18px;color:#fff;">1000 / 1000</strong>
+                </div>
+              </div>
+
+              <div class="boss-hp-track">
+                <div id="boss-hp-trail" class="boss-hp-trail" style="width: 100%"></div>
+                <div id="boss-hp-bar" class="boss-hp-fill" style="width: 100%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="holo-stage">
+          <div class="holo-card" data-holo-tilt="7" data-sl-frame="blue">
+            <div class="holo-inner panel-section-stack">
+              <div class="panel-header-row">
+                <div class="sys-title-box">
+                  <div class="sys-excl-box"><div class="sys-excl-circle">!</div></div>
+                  <div class="sys-name-box">SİSTEM İKSİRLERİ</div>
+                </div>
+                <span class="field-label font-status">ANLIK GÜÇLENDİRME</span>
+              </div>
+              <div id="potions-list" class="potions-grid"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="holo-stage">
+          <div class="holo-card" data-holo-tilt="7" data-sl-frame="blue">
+            <div class="holo-inner panel-section-stack">
+              <div class="panel-header-row">
+                <div class="sys-title-box">
+                  <div class="sys-excl-box"><div class="sys-excl-circle">!</div></div>
+                  <div class="sys-name-box">GERÇEK HAYAT MAĞAZASI</div>
+                </div>
+                <span class="font-status" style="color:var(--ice-muted);">MEVCUT ALTIN: <strong id="shop-gold" class="glow-soft" style="font-size:18px;color:#fff;">80</strong></span>
+              </div>
+
+              <p style="margin:0;font-size:12.5px;color:var(--ice-muted);">Kazandığın altınları gerçek hayattaki molalar ve ödüller için harca veya kendi ödülünü ekle.</p>
+
+              <form id="form-add-reward" class="quick-add-form">
+                <span style="color:var(--ice-muted);font-size:18px;font-weight:700;">+</span>
+                <input id="input-reward-name" type="text" required placeholder="Kendi ödülünü ekle..." class="quick-add-input" />
+                <input id="input-reward-cost" type="number" min="10" max="99999" value="150" required class="form-line-input" style="width:78px;text-align:center;" title="Altın Maliyeti" />
+                <button type="submit" class="holo-btn holo-btn-primary">Ekle</button>
+              </form>
+
+              <div id="rewards-list" class="rewards-grid"></div>
+
+              <div id="coupons-section" class="coupons-section">
+                <div class="sys-diamond-divider"></div>
+                <div class="panel-header-row">
+                  <span class="field-label" style="color:var(--ice-bright);">KUPONLARIM / ALINAN ÖDÜLLER</span>
+                  <span id="coupons-count" class="field-label font-status">0 KUPON</span>
+                </div>
+                <div id="coupons-list" class="coupons-grid"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 5: SHADOW ARMY, ACHIEVEMENTS & SYSTEM LOG -->
+      <section id="panel-shadows" class="col-full hidden shop-stack">
+        <div class="shadows-grid">
+          <div class="holo-stage">
+            <div class="holo-card" data-holo-tilt="7" data-sl-frame="blue">
+              <div class="holo-inner panel-section-stack">
+                <div class="panel-header-row">
+                  <div class="sys-title-box">
+                    <div class="sys-excl-box"><div class="sys-excl-circle">!</div></div>
+                    <div class="sys-name-box">GÖLGE ORDUSU</div>
+                  </div>
+                  <span class="field-label">Seviye atladıkça gölgeler uyanır</span>
+                </div>
+                <div id="shadow-grid" class="shadow-grid"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="holo-stage">
+            <div class="holo-card" data-holo-tilt="7" data-sl-frame="blue">
+              <div class="holo-inner panel-section-stack">
+                <div class="panel-header-row">
+                  <div class="sys-title-box">
+                    <div class="sys-excl-box"><div class="sys-excl-circle">!</div></div>
+                    <div class="sys-name-box">SİSTEM GÜNLÜĞÜ</div>
+                  </div>
+                  <button type="button" id="btn-log-settings" class="holo-btn holo-btn-subtle">Ayarlar</button>
+                </div>
+                <div id="activity-log" class="log-list"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="holo-stage">
+          <div class="holo-card" data-holo-tilt="7" data-sl-frame="blue">
+            <div class="holo-inner panel-section-stack">
+              <div class="panel-header-row">
+                <div class="sys-title-box">
+                  <div class="sys-excl-box"><div class="sys-excl-circle">!</div></div>
+                  <div class="sys-name-box">BAŞARIMLAR // ROZETLER</div>
+                </div>
+                <span id="achievements-progress-label" class="field-label font-status">0 / 8 AÇILDI</span>
+              </div>
+              <div id="achievements-grid" class="achievements-grid"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- MINI PERSISTENT FOCUS BAR (VISIBLE ACROSS TABS) -->
+  <button type="button" id="mini-dungeon-bar" class="mini-dungeon-bar hidden" aria-label="Odak Zindanına Dön">
+    <div class="mini-dungeon-content">
+      <span class="mini-dungeon-dot" aria-hidden="true"></span>
+      <span id="mini-dungeon-time" class="font-status glow-ice" style="font-size:16px;font-weight:700;color:#fff;flex-shrink:0;">25:00</span>
+      <span style="opacity:0.45;">•</span>
+      <span id="mini-dungeon-name" class="truncate" style="font-size:12.5px;color:var(--ice-bright);">Odak Zindanı</span>
+      <span class="mini-dungeon-cta font-status">ZİNDANA DÖN ▸</span>
+    </div>
+    <div class="mini-dungeon-track"><div id="mini-dungeon-progress" class="mini-dungeon-fill" style="width:0%"></div></div>
+  </button>
+
+  <!-- MOBILE FLOATING ACTION BUTTON (+ GÖREV EKLE) -->
+  <button type="button" id="btn-mobile-fab" class="mobile-fab" aria-label="Yeni görev ekle" title="Yeni Görev Ekle">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+  </button>
+
+  <!-- MOBILE FIXED BOTTOM TAB BAR -->
+  <nav class="bottom-nav" aria-label="Mobil alt navigasyon">
+    <button type="button" data-tab="quests" class="bnav-btn active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      <span>Görevler</span>
+      <span id="mbadge-active-count" class="bnav-badge">0</span>
+    </button>
+    <button type="button" data-tab="status" class="bnav-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
+      <span>Durum</span>
+      <span id="mbadge-stat-points" class="bnav-badge hidden">+0</span>
+    </button>
+    <button type="button" data-tab="spin" class="bnav-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/><polyline points="22 4 21 10 15 9"/></svg>
+      <span>Çevir</span>
+      <span id="mbadge-free-spins" class="bnav-badge">3</span>
+    </button>
+    <button type="button" data-tab="shop" class="bnav-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+      <span>Mağaza</span>
+    </button>
+    <button type="button" data-tab="shadows" class="bnav-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+      <span>Gölgeler</span>
+      <span id="mbadge-achievements" class="bnav-badge hidden">!</span>
+    </button>
+  </nav>
+
+  <!-- MODAL: ADD / EDIT QUEST -->
+  <div id="modal-quest" class="modal-backdrop hidden holo-stage">
+    <div class="holo-card modal-card animate-holo-in" data-holo-tilt="7" data-sl-frame="blue">
+      <div class="holo-scanline" aria-hidden="true"></div>
+      <div class="holo-inner">
+        <form id="form-quest" class="form-stack">
+          <input type="hidden" id="q-id" />
+          <input type="hidden" id="q-stat" value="VIT" />
+          <input type="hidden" id="q-rank" value="C" />
+          <input type="hidden" id="q-type" value="daily" />
+          <input type="hidden" id="q-time" value="" />
+          <input type="hidden" id="q-target" value="1" />
+
+          <div class="panel-header-row" style="padding-bottom:10px;border-bottom:1px solid rgba(56,152,255,0.16);">
+            <div class="sys-title-box">
+              <div class="sys-excl-box"><div class="sys-excl-circle">!</div></div>
+              <div id="modal-quest-title" class="sys-name-box">YENİ GÖREV</div>
+            </div>
+            <div class="btn-group">
+              <button type="button" id="btn-cancel-quest" class="holo-btn holo-btn-subtle">İptal</button>
+              <button type="submit" class="holo-btn holo-btn-primary">Kaydet ✓</button>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <input id="q-title" type="text" required autocomplete="off" enterkeyhint="done" placeholder="Görev başlığını yaz... (Örn: Su iç, Kitap oku)" class="form-line-input" style="font-weight:600;" />
+            <input id="q-note" type="text" autocomplete="off" placeholder="Not / detay ekle (opsiyonel)..." class="form-line-input" />
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <div class="panel-header-row">
+              <span class="field-label">ZORLUK RÜTBESİ</span>
+              <span id="picker-xp-preview" class="field-label glow-soft" style="color:var(--ice-bright);">C-RANK • +50 XP</span>
+            </div>
+            <div id="picker-rank" class="grid-6">
+              <button type="button" data-val="E" class="sys-chip font-status">E</button>
+              <button type="button" data-val="D" class="sys-chip font-status">D</button>
+              <button type="button" data-val="C" class="sys-chip is-selected font-status">C</button>
+              <button type="button" data-val="B" class="sys-chip font-status">B</button>
+              <button type="button" data-val="A" class="sys-chip font-status">A</button>
+              <button type="button" data-val="S" class="sys-chip font-status">S</button>
+            </div>
+          </div>
+
+          <button type="button" id="btn-toggle-q-adv" class="holo-btn holo-btn-subtle" style="justify-content:space-between;width:100%;">
+            <span>Gelişmiş Ayarlar (Stat · Hedef · Alt Görev · Günler)</span>
+            <span id="q-adv-arrow">▾</span>
+          </button>
+
+          <div id="q-adv-drawer" class="hidden form-stack">
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <span class="field-label">GELİŞECEK STAT</span>
+              <div id="picker-stat" class="grid-5">
+                <button type="button" data-val="STR" class="sys-chip font-status">STR</button>
+                <button type="button" data-val="AGI" class="sys-chip font-status">AGI</button>
+                <button type="button" data-val="VIT" class="sys-chip is-selected font-status">VIT</button>
+                <button type="button" data-val="INT" class="sys-chip font-status">INT</button>
+                <button type="button" data-val="PER" class="sys-chip font-status">PER</button>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <span class="field-label">GÖREV TİPİ</span>
+              <div id="picker-type" class="grid-2">
+                <button type="button" data-val="daily" class="sys-chip is-selected">Günlük</button>
+                <button type="button" data-val="once" class="sys-chip">Tek Sefer</button>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <div class="panel-header-row">
+                <span class="field-label">HEDEF SAYISI</span>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <span id="picker-target-disp" class="field-label" style="color:#fff;">1</span>
+                  <input id="q-target-custom" type="number" min="1" max="9999" placeholder="Özel..." class="form-line-input target-custom-input font-status" aria-label="Özel hedef sayısı" />
+                </div>
+              </div>
+              <div id="picker-target" class="grid-5">
+                <button type="button" data-tval="1" class="sys-chip is-selected font-status">1</button>
+                <button type="button" data-tval="3" class="sys-chip font-status">3</button>
+                <button type="button" data-tval="8" class="sys-chip font-status">8</button>
+                <button type="button" data-tval="20" class="sys-chip font-status">20</button>
+                <button type="button" data-tval="100" class="sys-chip font-status">100</button>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <div class="panel-header-row">
+                <span class="field-label">ALT GÖREVLER (CHECKLIST)</span>
+                <span id="subtasks-count-label" class="field-label">0 MADDE</span>
+              </div>
+              <div class="subtask-add-row">
+                <input id="q-subtask-input" type="text" autocomplete="off" placeholder="Alt madde ekle (örn: Bölüm 1 özet)..." class="form-line-input" style="flex:1;min-width:0;" />
+                <button type="button" id="btn-add-subtask" class="holo-btn holo-btn-subtle" style="min-height:36px;padding:4px 12px;flex-shrink:0;">+ Ekle</button>
+              </div>
+              <div id="q-subtasks-list" class="modal-subtasks-list"></div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <span class="field-label">TEKRAR GÜNLERİ (BOŞ = HER GÜN)</span>
+              <div id="picker-days" class="grid-7">
+                <button type="button" data-day="1" class="sys-chip font-status" style="padding:4px 2px;">Pzt</button>
+                <button type="button" data-day="2" class="sys-chip font-status" style="padding:4px 2px;">Sal</button>
+                <button type="button" data-day="3" class="sys-chip font-status" style="padding:4px 2px;">Çar</button>
+                <button type="button" data-day="4" class="sys-chip font-status" style="padding:4px 2px;">Per</button>
+                <button type="button" data-day="5" class="sys-chip font-status" style="padding:4px 2px;">Cum</button>
+                <button type="button" data-day="6" class="sys-chip font-status" style="padding:4px 2px;">Cmt</button>
+                <button type="button" data-day="0" class="sys-chip font-status" style="padding:4px 2px;">Paz</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TIME PICKER -->
+          <div style="padding-top:10px;border-top:1px solid rgba(56,152,255,0.16);display:flex;flex-direction:column;gap:10px;">
+            <div class="panel-header-row">
+              <span class="field-label">HATIRLATMA SAATİ</span>
+              <div class="btn-group">
+                <button type="button" id="btn-time-none" class="sys-chip is-selected">Saatsiz</button>
+                <button type="button" id="btn-time-custom" class="sys-chip">Saat Seç</button>
+              </div>
+            </div>
+
+            <div id="sys-time-panel" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+              <div style="display:flex;align-items:center;justify-content:center;gap:12px;">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <button type="button" id="btn-hh-dec" class="sys-stepper-btn" aria-label="Saat azalt">−</button>
+                  <input id="disp-hh" type="text" inputmode="numeric" maxlength="2" value="14" class="time-digit-input font-status glow-ice" aria-label="Saat (00-23)" title="Doğrudan saat yazabilirsin" />
+                  <button type="button" id="btn-hh-inc" class="sys-stepper-btn" aria-label="Saat artır">+</button>
+                </div>
+                <span class="font-status" style="font-size:26px;color:var(--ice-muted);">:</span>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <button type="button" id="btn-mm-dec" class="sys-stepper-btn" aria-label="Dakika azalt">−</button>
+                  <input id="disp-mm" type="text" inputmode="numeric" maxlength="2" value="00" class="time-digit-input font-status glow-ice" aria-label="Dakika (00-59)" title="Doğrudan dakika yazabilirsin" />
+                  <button type="button" id="btn-mm-inc" class="sys-stepper-btn" aria-label="Dakika artır">+</button>
+                </div>
+              </div>
+              <div id="time-presets" class="btn-group" style="justify-content:center;">
+                <button type="button" data-offset="15" class="sys-chip font-status">+15 DK</button>
+                <button type="button" data-offset="60" class="sys-chip font-status">+1 SAAT</button>
+                <button type="button" data-fixed="09:00" class="sys-chip font-status">09:00</button>
+                <button type="button" data-fixed="14:00" class="sys-chip font-status">14:00</button>
+                <button type="button" data-fixed="21:00" class="sys-chip font-status">21:00</button>
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: UNIFIED SETTINGS -->
+  <div id="modal-settings" class="modal-backdrop hidden holo-stage">
+    <div class="holo-card modal-card animate-holo-in" data-holo-tilt="7" data-sl-frame="blue">
+      <div class="holo-scanline" aria-hidden="true"></div>
+      <div class="holo-inner panel-section-stack">
+        <div class="panel-header-row" style="padding-bottom:10px;border-bottom:1px solid rgba(56,152,255,0.16);">
+          <div class="sys-title-box">
+            <div class="sys-excl-box"><div class="sys-excl-circle">!</div></div>
+            <div class="sys-name-box">SİSTEM AYARLARI</div>
+          </div>
+          <button type="button" id="btn-close-settings" class="holo-btn holo-btn-subtle">Kapat</button>
+        </div>
+
+        <div>
+          <div class="settings-row">
+            <div>
+              <div class="settings-label">Sistem Sesleri</div>
+              <div class="settings-desc">Görev tamamlama ve seviye atlama efektleri</div>
+            </div>
+            <button type="button" id="btn-sound-toggle" class="holo-btn holo-btn-primary">AÇIK</button>
+          </div>
+
+          <div class="settings-row">
+            <div>
+              <div class="settings-label">Dokunsal Titreşim (Haptic)</div>
+              <div class="settings-desc">Mobilde görev ve seviye atlamada hafif titreşim</div>
+            </div>
+            <button type="button" id="btn-haptic-toggle" class="holo-btn holo-btn-primary">AÇIK</button>
+          </div>
+
+          <div class="settings-row">
+            <div>
+              <div class="settings-label">Tarayıcı Bildirimleri</div>
+              <div class="settings-desc">Saatli hatırlatıcılarda cihaz bildirimi</div>
+            </div>
+            <button type="button" id="btn-notif-toggle" class="holo-btn holo-btn-subtle">KAPALI</button>
+          </div>
+
+          <div class="settings-row">
+            <div>
+              <div class="settings-label">3D Jiroskop Sensörü</div>
+              <div class="settings-desc">Telefon eğimine göre holografik kart derinliği</div>
+            </div>
+            <button type="button" id="btn-gyro-toggle" class="holo-btn holo-btn-subtle">KAPALI</button>
+          </div>
+
+          <div class="settings-row settings-row-col">
+            <div>
+              <div class="settings-label">Sistem Teması</div>
+              <div class="settings-desc">Seviye ödülü olarak yeni renk atmosferleri açılır</div>
+            </div>
+            <div id="theme-picker" class="theme-picker-grid"></div>
+          </div>
+
+          <div class="settings-row">
+            <div>
+              <div class="settings-label">Sonsuz Altın (Test Modu)</div>
+              <div class="settings-desc">Deneme amaçlı sınırsız altın &amp; çevirme</div>
+            </div>
+            <button type="button" id="btn-toggle-infgold" class="holo-btn holo-btn-subtle">KAPALI</button>
+          </div>
+
+          <div class="settings-row">
+            <div>
+              <div class="settings-label">Veri Yedekle / Yükle</div>
+              <div class="settings-desc">JSON olarak dışa aktar veya başka cihaza taşı</div>
+            </div>
+            <button type="button" id="btn-open-backup" class="holo-btn holo-btn-subtle">Yedekle</button>
+          </div>
+
+          <div class="settings-row">
+            <div>
+              <div class="settings-label" style="color:var(--danger-soft);">Sistemi Sıfırla</div>
+              <div class="settings-desc">Tüm seviye, görev ve istatistikleri baştan başlat</div>
+            </div>
+            <button type="button" id="btn-reset-data" class="holo-btn holo-btn-danger">Sıfırla</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: LEVEL UP NOTIFICATION -->
+  <div id="modal-levelup" class="modal-backdrop hidden holo-stage">
+    <div class="holo-card modal-card modal-card-sm animate-holo-in" data-holo-tilt="7" data-sl-frame="blue">
+      <div class="holo-scanline" aria-hidden="true"></div>
+      <div class="holo-inner" style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px;padding-top:24px;padding-bottom:24px;">
+        <div class="sys-title-box">
+          <div class="sys-excl-box"><div class="sys-excl-circle">!</div></div>
+          <div class="sys-name-box">BİLDİRİM</div>
+        </div>
+
+        <div id="lvlup-cascade-wrap" style="display:flex;flex-direction:column;gap:4px;">
+          <div class="lvlup-cascade">SEVİYE ATLADIN!</div>
+        </div>
+
+        <div>
+          <div id="lvlup-number" class="font-status glow-ice" style="font-size:52px;font-weight:700;color:#fff;line-height:1;">LV. 2</div>
+          <div id="lvlup-rank-info" class="field-label" style="margin-top:6px;color:var(--ice-bright);">Durum tamamen yenilendi</div>
+        </div>
+
+        <p style="margin:0;font-size:13px;color:var(--ice-muted);">
+          Ödül: <strong style="color:#fff;">+3 Serbest Stat Puanı</strong>, tüm statlara <strong style="color:#fff;">+1</strong> ve HP/MP tamamen doldu.
+        </p>
+
+        <button type="button" id="btn-close-levelup" class="holo-btn holo-btn-primary" style="min-width:140px;">Tamam</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT PLAYER NAME -->
+  <div id="modal-name" class="modal-backdrop hidden holo-stage">
+    <div class="holo-card modal-card modal-card-sm animate-holo-in" data-holo-tilt="7" data-sl-frame="blue">
+      <div class="holo-scanline" aria-hidden="true"></div>
+      <div class="holo-inner form-stack">
+        <div class="sys-title-box">
+          <div class="sys-excl-box"><div class="sys-excl-circle">!</div></div>
+          <div class="sys-name-box">OYUNCU ADI</div>
+        </div>
+        <form id="form-name" class="form-stack">
+          <label for="input-player-name" class="field-label">Yeni Oyuncu Adı</label>
+          <input id="input-player-name" type="text" maxlength="24" required class="form-line-input" />
+          <div class="btn-group" style="justify-content:flex-end;">
+            <button type="button" id="btn-cancel-name" class="holo-btn holo-btn-subtle">İptal</button>
+            <button type="submit" class="holo-btn holo-btn-primary">Kaydet</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRM RESET -->
+  <div id="modal-reset" class="modal-backdrop hidden holo-stage">
+    <div class="holo-card variant-danger modal-card modal-card-sm animate-holo-in" data-holo-tilt="7" data-sl-frame="danger">
+      <div class="holo-scanline" aria-hidden="true"></div>
+      <div class="holo-inner form-stack">
+        <div class="sys-title-box">
+          <div class="sys-excl-box"><div class="sys-excl-circle">!</div></div>
+          <div class="sys-name-box">SIFIRLAMA ONAYI</div>
+        </div>
+        <p style="margin:0;font-size:13px;color:#ffe4e6;">Tüm seviye, stat puanları, gölgeler ve görevler sıfırlanacak. Onaylıyor musun?</p>
+        <div class="btn-group" style="justify-content:flex-end;">
+          <button type="button" id="btn-cancel-reset" class="holo-btn holo-btn-subtle">Vazgeç</button>
+          <button type="button" id="btn-confirm-reset" class="holo-btn holo-btn-danger">Evet, Sıfırla</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ROUTINE TEMPLATES -->
+  <div id="modal-templates" class="modal-backdrop hidden holo-stage">
+    <div class="holo-card modal-card animate-holo-in" data-holo-tilt="7" data-sl-frame="blue">
+      <div class="holo-scanline" aria-hidden="true"></div>
+      <div class="holo-inner panel-section-stack">
+        <div class="panel-header-row" style="padding-bottom:10px;border-bottom:1px solid rgba(56,152,255,0.16);">
+          <div class="sys-title-box">
+            <div class="sys-excl-box"><div class="sys-excl-circle">!</div></div>
+            <div class="sys-name-box">HAZIR ŞABLONLAR</div>
+          </div>
+          <button type="button" id="btn-close-templates" class="holo-btn holo-btn-subtle">Kapat</button>
+        </div>
+
+        <div>
+          <div class="settings-row">
+            <div>
+              <div class="settings-label">Sabah Rutini</div>
+              <div class="settings-desc">Su İç [0/4], Yatağı Topla, 10 Dk Esneme</div>
+            </div>
+            <button type="button" data-tpl="morning" class="tpl-btn holo-btn holo-btn-primary">Ekle</button>
+          </div>
+          <div class="settings-row">
+            <div>
+              <div class="settings-label">Ders / İş Odak Paketi</div>
+              <div class="settings-desc">Derin Çalışma [0/2], Planlama, Mesaj Kontrolü</div>
+            </div>
+            <button type="button" data-tpl="focus" class="tpl-btn holo-btn holo-btn-primary">Ekle</button>
+          </div>
+          <div class="settings-row">
+            <div>
+              <div class="settings-label">Sung Jin-Woo Antrenmanı</div>
+              <div class="settings-desc">Şınav [0/100], Mekik [0/100], Squat [0/100], Koşu</div>
+            </div>
+            <button type="button" data-tpl="jinwoo" class="tpl-btn holo-btn holo-btn-primary">Ekle</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: TOMORROW PREP & DAILY ROUTINE REFRESH -->
+  <div id="modal-prep-tomorrow" class="modal-backdrop hidden holo-stage">
+    <div class="holo-card modal-card modal-card-sm animate-holo-in" data-holo-tilt="7" data-sl-frame="blue">
+      <div class="holo-scanline" aria-hidden="true"></div>
+      <div class="holo-inner panel-section-stack">
+        <div class="panel-header-row" style="padding-bottom:10px;border-bottom:1px solid rgba(56,152,255,0.16);">
+          <div class="sys-title-box">
+            <div class="sys-excl-box"><div class="sys-excl-circle">!</div></div>
+            <div class="sys-name-box">YARIN İÇİN HAZIRLIK</div>
+          </div>
+          <button type="button" id="btn-close-prep" class="holo-btn holo-btn-subtle">Kapat</button>
+        </div>
+        <p style="margin:0;font-size:12.5px;color:var(--ice-muted);">Günü kapatırken veya yeni güne hazırlanırken tek dokunuşla listeni düzenle.</p>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button type="button" id="btn-prep-defer-once" class="holo-btn holo-btn-primary" style="justify-content:space-between;width:100%;">
+            <span>Bitmemiş Tek Seferlikleri Yarına Aktar</span>
+            <span id="prep-defer-count" class="font-status">0</span>
+          </button>
+          <button type="button" id="btn-prep-clear-done" class="holo-btn holo-btn-subtle" style="justify-content:space-between;width:100%;">
+            <span>Tamamlanan Tek Seferlikleri Temizle</span>
+            <span id="prep-clear-count" class="font-status">0</span>
+          </button>
+          <button type="button" id="btn-prep-reset-daily" class="holo-btn holo-btn-subtle" style="justify-content:space-between;width:100%;">
+            <span>Günlük Görevleri Sıfırla (Yeni Rutin)</span>
+            <span id="prep-daily-count" class="font-status">0</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: JSON BACKUP & RESTORE -->
+  <div id="modal-backup" class="modal-backdrop hidden holo-stage">
+    <div class="holo-card modal-card animate-holo-in" data-holo-tilt="7" data-sl-frame="blue">
+      <div class="holo-scanline" aria-hidden="true"></div>
+      <div class="holo-inner panel-section-stack">
+        <div class="panel-header-row" style="padding-bottom:10px;border-bottom:1px solid rgba(56,152,255,0.16);">
+          <div class="sys-title-box">
+            <div class="sys-excl-box"><div class="sys-excl-circle">!</div></div>
+            <div class="sys-name-box">YEDEKLE // YÜKLE</div>
+          </div>
+          <button type="button" id="btn-close-backup" class="holo-btn holo-btn-subtle">Kapat</button>
+        </div>
+        <p style="margin:0;font-size:12.5px;color:var(--ice-muted);">Verilerini indirip saklayabilir veya başka cihazdaki JSON yedeğini buraya yapıştırıp yükleyebilirsin.</p>
+        <textarea id="backup-textarea" rows="5" class="backup-textarea"></textarea>
+        <input type="file" id="input-backup-file" accept=".json,application/json" class="hidden" />
+        <div class="panel-header-row">
+          <div class="btn-group">
+            <button type="button" id="btn-download-backup" class="holo-btn holo-btn-subtle">Dosya İndir</button>
+            <button type="button" id="btn-upload-backup" class="holo-btn holo-btn-subtle">Dosyadan Aç</button>
+          </div>
+          <div class="btn-group">
+            <button type="button" id="btn-copy-backup" class="holo-btn holo-btn-subtle">Kopyala</button>
+            <button type="button" id="btn-import-backup" class="holo-btn holo-btn-primary">Yükle</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
