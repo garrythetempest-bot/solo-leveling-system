@@ -924,26 +924,28 @@ function playSystemSound(type) {
   }
 
   if (type === 'spin_rare') {
-    playSfxFile('levelup', { volume: 0.82, rate: 1.12 });
-    if (ctx) {
-      [659.25, 987.77, 1318.51].forEach((f, idx) => {
-        playTone(ctx, { type: 'sine', freq: f, delay: idx * 0.055, dur: 0.24, gain: 0.05, filterHz: 5200 });
-      });
+    if (!playSfxFile('boss_impact', { volume: 0.88, rate: 1.0, startAt: 0 })) {
+      playCustomChime(0.85, 1.05);
     }
     return;
   }
 
   if (type === 'boss_hit') {
-    if (!playSfxFile('boss_impact', { volume: 0.38, rate: 1.12, startAt: 1.65, maxDurMs: 1150 })) {
-      playCustomChime(0.65, 0.78);
+    if (ctx) {
+      playTone(ctx, { type: 'sawtooth', freq: 220, freqEnd: 70, dur: 0.09, gain: 0.08, filterHz: 1400 });
+      playNoiseBurst(ctx, { delay: 0.01, dur: 0.065, gain: 0.06, filterHz: 2100 });
+    } else {
+      playCustomChime(0.45, 0.78);
     }
     return;
   }
 
   if (type === 'boss_kill') {
-    if (!playSfxFile('boss_impact', { volume: 0.85, rate: 1.0, startAt: 0.8, maxDurMs: 3600 })) {
-      playCustomChime(0.85, 1.05);
+    if (ctx) {
+      playTone(ctx, { type: 'sine', freq: 120, freqEnd: 36, dur: 0.24, gain: 0.16, filterHz: 480 });
+      playNoiseBurst(ctx, { delay: 0, dur: 0.13, gain: 0.08, filterHz: 2500 });
     }
+    playSfxFile('levelup', { volume: 0.85, rate: 0.94 });
     return;
   }
 
@@ -1160,7 +1162,7 @@ function claimAchievement(achId) {
   if (ach.gold) rewardParts.push(`+${ach.gold} Altın`);
   if (ach.spins) rewardParts.push(`+${ach.spins} Çevirme`);
   addLog(`Başarım ödülü alındı: ${ach.title} (${rewardParts.join(' · ')})`, 'levelup');
-  playSystemSound('spin_rare');
+  playSystemSound('levelup');
   triggerHaptic([20, 35, 25]);
   saveState();
   renderAll();
@@ -2275,7 +2277,7 @@ function spinCategory(kind) {
       checkAchievements();
     }
     const labelToast = kind === 'race' ? 'IRK ÇEVRİLDİ' : (kind === 'class' ? 'SINIF ÇEVRİLDİ' : 'ÜNVAN ÇEVRİLDİ');
-    playSystemSound(isHigh || winner.rarity === 'EPIC' ? 'spin_rare' : 'complete');
+    playSystemSound(['RARE', 'EPIC', 'LEGENDARY', 'MYTHIC'].includes(winner.rarity) ? 'spin_rare' : 'complete');
     triggerHaptic(isHigh ? [30, 45, 30, 45, 65] : [18, 30]);
     if (isHigh) triggerRarityBurst(winner.rarity);
 

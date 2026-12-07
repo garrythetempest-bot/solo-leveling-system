@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sl-system-v2.7';
+const CACHE_NAME = 'sl-system-v2.8';
 const CORE_ASSETS = [
   './',
   './index.html',
