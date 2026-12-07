@@ -809,6 +809,54 @@ function playNoiseBurst(ctx, { delay = 0, dur = 0.06, gain = 0.05, filterHz = 18
   } catch (e) {}
 }
 
+const SFX_FILES = {
+  boss_impact: './sfx/boss_impact.mp3',
+  levelup: './sfx/levelup.mp3',
+  complete: './sfx/complete.mp3',
+  portal_alert: './sfx/portal_alert.mp3',
+  shop_progress: './sfx/shop_progress.mp3',
+  error: './sfx/error.mp3'
+};
+const SFX_POOLS = {};
+const sfxIdx = {};
+Object.entries(SFX_FILES).forEach(([key, src]) => {
+  SFX_POOLS[key] = [new Audio(src), new Audio(src)];
+  SFX_POOLS[key].forEach(a => { a.preload = 'auto'; });
+  sfxIdx[key] = 0;
+});
+
+function playSfxFile(key, { volume = 0.75, rate = 1.0, startAt = 0, maxDurMs = 0 } = {}) {
+  const pool = SFX_POOLS[key];
+  if (!pool || !pool.length) return false;
+  try {
+    const idx = sfxIdx[key]++ % pool.length;
+    const a = pool[idx];
+    if (a._stopTimer) { clearTimeout(a._stopTimer); a._stopTimer = null; }
+    a.pause();
+    a.volume = Math.max(0, Math.min(1, volume));
+    a.playbackRate = rate;
+    const seek = () => {
+      try { a.currentTime = startAt; } catch (e) {}
+    };
+    if (a.readyState >= 1 || startAt === 0) {
+      seek();
+    } else {
+      a.addEventListener('loadedmetadata', seek, { once: true });
+    }
+    const p = a.play();
+    if (p && typeof p.catch === 'function') p.catch(() => {});
+    if (maxDurMs > 0) {
+      a._stopTimer = setTimeout(() => {
+        try { a.pause(); } catch (e) {}
+        a._stopTimer = null;
+      }, maxDurMs);
+    }
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
 function playCustomChime(volume = 0.7, rate = 1.0) {
   if (!audioPool.length) return false;
   try {
@@ -840,115 +888,83 @@ function playSystemSound(type) {
   }
 
   if (type === 'progress') {
-    if (ctx) {
-      playTone(ctx, { type: 'sine', freq: 660, freqEnd: 990, dur: 0.09, gain: 0.085, filterHz: 4200 });
-      playTone(ctx, { type: 'triangle', freq: 1320, delay: 0.035, dur: 0.06, gain: 0.04, filterHz: 4800 });
-    } else {
-      playCustomChime(0.42, 1.18);
+    playSfxFile('shop_progress', { volume: 0.45, rate: 1.25 });
+    if (ctx) playTone(ctx, { type: 'sine', freq: 720, freqEnd: 1080, dur: 0.08, gain: 0.045, filterHz: 4200 });
+    return;
+  }
+
+  if (type === 'shop') {
+    if (!playSfxFile('shop_progress', { volume: 0.72, rate: 1.0 })) {
+      playCustomChime(0.55, 1.2);
     }
     return;
   }
 
   if (type === 'complete') {
-    playCustomChime(0.62, 1.0);
+    if (!playSfxFile('complete', { volume: 0.76, rate: 1.0 })) {
+      playCustomChime(0.62, 1.0);
+    }
+    return;
+  }
+
+  if (type === 'dungeon_clear') {
+    playSfxFile('complete', { volume: 0.8, rate: 1.1 });
     if (ctx) {
-      [659.25, 987.77, 1318.51].forEach((f, idx) => {
-        playTone(ctx, { type: 'sine', freq: f, delay: idx * 0.045, dur: 0.16, gain: 0.06, filterHz: 4600 });
+      [587.33, 783.99, 987.77].forEach((f, idx) => {
+        playTone(ctx, { type: 'sine', freq: f, delay: idx * 0.055, dur: 0.22, gain: 0.05, filterHz: 4800 });
       });
     }
     return;
   }
 
   if (type === 'levelup') {
-    if (ctx) {
-      playTone(ctx, { type: 'sine', freq: 110, freqEnd: 55, dur: 0.28, gain: 0.15, filterHz: 600 });
-      [523.25, 659.25, 783.99, 987.77, 1046.5].forEach((f, idx) => {
-        playTone(ctx, { type: 'triangle', freq: f, delay: 0.03 + idx * 0.055, dur: 0.22, gain: 0.075, filterHz: 4200 });
-      });
-    }
-    setTimeout(() => playCustomChime(0.78, 0.95), 110);
+    playSfxFile('levelup', { volume: 0.85, rate: 1.0 });
+    if (ctx) playTone(ctx, { type: 'sine', freq: 110, freqEnd: 55, dur: 0.26, gain: 0.12, filterHz: 560 });
     return;
   }
 
   if (type === 'spin_rare') {
+    playSfxFile('levelup', { volume: 0.82, rate: 1.12 });
     if (ctx) {
-      [440, 554.37, 659.25, 880, 1318.51].forEach((f, idx) => {
-        playTone(ctx, { type: 'sine', freq: f, delay: idx * 0.06, dur: 0.28, gain: 0.075, filterHz: 5200 });
+      [659.25, 987.77, 1318.51].forEach((f, idx) => {
+        playTone(ctx, { type: 'sine', freq: f, delay: idx * 0.055, dur: 0.24, gain: 0.05, filterHz: 5200 });
       });
-    }
-    setTimeout(() => playCustomChime(0.72, 1.12), 160);
-    return;
-  }
-
-  if (type === 'alert') {
-    if (ctx) {
-      playTone(ctx, { type: 'sawtooth', freq: 880, freqEnd: 620, delay: 0, dur: 0.12, gain: 0.08, filterHz: 1650 });
-      playTone(ctx, { type: 'sawtooth', freq: 880, freqEnd: 660, delay: 0.16, dur: 0.14, gain: 0.085, filterHz: 1750 });
-    } else {
-      playCustomChime(0.85, 0.82);
     }
     return;
   }
 
   if (type === 'boss_hit') {
-    if (ctx) {
-      playTone(ctx, { type: 'sine', freq: 150, freqEnd: 42, dur: 0.14, gain: 0.15, filterHz: 520 });
-      playNoiseBurst(ctx, { delay: 0.01, dur: 0.065, gain: 0.06, filterHz: 2100 });
-    } else {
+    if (!playSfxFile('boss_impact', { volume: 0.52, rate: 1.12, startAt: 1.65, maxDurMs: 1150 })) {
       playCustomChime(0.65, 0.78);
     }
     return;
   }
 
   if (type === 'boss_kill') {
-    if (ctx) {
-      playTone(ctx, { type: 'sine', freq: 120, freqEnd: 36, dur: 0.24, gain: 0.16, filterHz: 480 });
-      playNoiseBurst(ctx, { delay: 0, dur: 0.13, gain: 0.08, filterHz: 2500 });
-      [293.66, 440, 587.33, 739.99, 880].forEach((f, idx) => {
-        playTone(ctx, { type: 'triangle', freq: f, delay: 0.07 + idx * 0.055, dur: 0.24, gain: 0.08, filterHz: 4400 });
-      });
-    } else {
+    if (!playSfxFile('boss_impact', { volume: 0.85, rate: 1.0, startAt: 0.8, maxDurMs: 3600 })) {
       playCustomChime(0.85, 1.05);
     }
     return;
   }
 
-  if (type === 'shop') {
-    if (ctx) {
-      playTone(ctx, { type: 'sine', freq: 1174.66, delay: 0, dur: 0.09, gain: 0.075, filterHz: 5000 });
-      playTone(ctx, { type: 'sine', freq: 1760, delay: 0.065, dur: 0.14, gain: 0.075, filterHz: 5200 });
-    } else {
-      playCustomChime(0.55, 1.2);
-    }
-    return;
-  }
-
-  if (type === 'error' || type === 'delete') {
-    if (ctx) {
-      playTone(ctx, { type: 'triangle', freq: 340, freqEnd: 210, dur: 0.11, gain: 0.075, filterHz: 1300 });
-    } else {
-      playCustomChime(0.45, 0.72);
+  if (type === 'alert') {
+    if (!playSfxFile('portal_alert', { volume: 0.82, rate: 1.05 })) {
+      playCustomChime(0.85, 0.82);
     }
     return;
   }
 
   if (type === 'dungeon_start') {
-    if (ctx) {
-      playTone(ctx, { type: 'sine', freq: 175, freqEnd: 350, dur: 0.24, gain: 0.09, filterHz: 1800 });
-      playTone(ctx, { type: 'triangle', freq: 525, delay: 0.06, dur: 0.18, gain: 0.045, filterHz: 2600 });
-    } else {
+    if (!playSfxFile('portal_alert', { volume: 0.72, rate: 0.86 })) {
       playCustomChime(0.6, 0.92);
     }
     return;
   }
 
-  if (type === 'dungeon_clear') {
-    if (ctx) {
-      [392, 493.88, 587.33, 783.99, 987.77].forEach((f, idx) => {
-        playTone(ctx, { type: 'sine', freq: f, delay: idx * 0.055, dur: 0.24, gain: 0.075, filterHz: 4800 });
-      });
+  if (type === 'error' || type === 'delete') {
+    if (!playSfxFile('error', { volume: 0.65, rate: 1.0 })) {
+      playCustomChime(0.45, 0.72);
     }
-    setTimeout(() => playCustomChime(0.7, 1.08), 120);
     return;
   }
 

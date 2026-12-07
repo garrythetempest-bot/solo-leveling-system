@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sl-system-v2.5';
+const CACHE_NAME = 'sl-system-v2.6';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -8,7 +8,13 @@ const CORE_ASSETS = [
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './icons/apple-touch-icon.png'
+  './icons/apple-touch-icon.png',
+  './sfx/boss_impact.mp3',
+  './sfx/levelup.mp3',
+  './sfx/complete.mp3',
+  './sfx/portal_alert.mp3',
+  './sfx/shop_progress.mp3',
+  './sfx/error.mp3'
 ];
 
 self.addEventListener('install', event => {
