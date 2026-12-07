@@ -820,7 +820,7 @@ const SFX_FILES = {
 const SFX_POOLS = {};
 const sfxIdx = {};
 Object.entries(SFX_FILES).forEach(([key, src]) => {
-  SFX_POOLS[key] = [new Audio(src), new Audio(src)];
+  SFX_POOLS[key] = key === 'boss_impact' ? [new Audio(src)] : [new Audio(src), new Audio(src)];
   SFX_POOLS[key].forEach(a => { a.preload = 'auto'; });
   sfxIdx[key] = 0;
 });
@@ -888,8 +888,9 @@ function playSystemSound(type) {
   }
 
   if (type === 'progress') {
-    playSfxFile('shop_progress', { volume: 0.45, rate: 1.25 });
-    if (ctx) playTone(ctx, { type: 'sine', freq: 720, freqEnd: 1080, dur: 0.08, gain: 0.045, filterHz: 4200 });
+    if (!playSfxFile('shop_progress', { volume: 0.52, rate: 1.25 })) {
+      playCustomChime(0.42, 1.18);
+    }
     return;
   }
 
@@ -963,9 +964,18 @@ function playSystemSound(type) {
     return;
   }
 
-  if (type === 'error' || type === 'delete') {
+  if (type === 'error') {
     if (!playSfxFile('error', { volume: 0.65, rate: 1.0 })) {
       playCustomChime(0.45, 0.72);
+    }
+    return;
+  }
+
+  if (type === 'delete') {
+    if (ctx) {
+      playTone(ctx, { type: 'triangle', freq: 340, freqEnd: 200, dur: 0.09, gain: 0.07, filterHz: 1200 });
+    } else {
+      playCustomChime(0.35, 0.72);
     }
     return;
   }
@@ -1506,7 +1516,7 @@ function deleteQuest(id) {
   if (idx === -1) return;
   const [removed] = state.quests.splice(idx, 1);
   if (activeDueQuestId === id) activeDueQuestId = null;
-  playSystemSound('error');
+  playSystemSound('delete');
   triggerHaptic(14);
   saveState();
   renderAll();
@@ -3093,6 +3103,7 @@ document.getElementById('btn-notif-toggle').addEventListener('click', async () =
 document.getElementById('btn-toggle-infgold').addEventListener('click', () => {
   INFINITE_GOLD_TEST = !INFINITE_GOLD_TEST;
   state.infiniteGold = INFINITE_GOLD_TEST;
+  playSystemSound('click');
   flushSaveState();
   renderAll();
   showToast('ALTIN MODU', INFINITE_GOLD_TEST ? 'Sonsuz Altın test modu açıldı.' : 'Normal Altın ekonomisine geçildi.');
@@ -3177,7 +3188,7 @@ document.getElementById('rewards-list').addEventListener('click', e => {
     const idx = state.customRewards.findIndex(r => r.id === del.dataset.delrw);
     if (idx === -1) return;
     const [removed] = state.customRewards.splice(idx, 1);
-    playSystemSound('error');
+    playSystemSound('delete');
     triggerHaptic(12);
     saveState();
     renderShopAndBoss();
