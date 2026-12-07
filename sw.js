@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sl-system-v2.6';
+const CACHE_NAME = 'sl-system-v2.7';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -39,8 +39,23 @@ self.addEventListener('fetch', event => {
 
   const url = new URL(req.url);
 
-  // Same-origin assets: Cache-first with background refresh (stale-while-revalidate)
   if (url.origin === self.location.origin) {
+    const isCodeOrDoc = req.mode === 'navigate' || url.pathname.endsWith('/') || /\.(html|js|css|json)$/i.test(url.pathname);
+    if (isCodeOrDoc) {
+      // Network-first for HTML/JS/CSS/JSON so updates always land immediately when online
+      event.respondWith(
+        fetch(req).then(res => {
+          if (res && res.status === 200 && res.type === 'basic') {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then(c => c.put(req, copy));
+          }
+          return res;
+        }).catch(() => caches.match(req, { ignoreSearch: true }).then(c => c || (req.mode === 'navigate' ? caches.match('./index.html') : undefined)))
+      );
+      return;
+    }
+
+    // Static media (/sfx/*, /icons/*): Cache-first with background refresh
     event.respondWith(
       caches.match(req, { ignoreSearch: true }).then(cached => {
         const networkFetch = fetch(req).then(res => {
@@ -49,7 +64,7 @@ self.addEventListener('fetch', event => {
             caches.open(CACHE_NAME).then(c => c.put(req, copy));
           }
           return res;
-        }).catch(() => cached || (req.mode === 'navigate' ? caches.match('./index.html') : undefined));
+        }).catch(() => cached);
         return cached || networkFetch;
       })
     );

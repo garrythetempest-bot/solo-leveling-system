@@ -934,7 +934,7 @@ function playSystemSound(type) {
   }
 
   if (type === 'boss_hit') {
-    if (!playSfxFile('boss_impact', { volume: 0.52, rate: 1.12, startAt: 1.65, maxDurMs: 1150 })) {
+    if (!playSfxFile('boss_impact', { volume: 0.38, rate: 1.12, startAt: 1.65, maxDurMs: 1150 })) {
       playCustomChime(0.65, 0.78);
     }
     return;
@@ -1268,7 +1268,7 @@ function dealBossDamage(rank) {
       renderAll();
     }, 380);
   } else {
-    playSystemSound('boss_hit');
+    setTimeout(() => playSystemSound('boss_hit'), 260);
   }
   return { dmg, isCrit };
 }
@@ -3797,6 +3797,14 @@ startReminderLoop();
 
 if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    const hadController = !!navigator.serviceWorker.controller;
+    if (hadController) {
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        window.location.reload();
+      }, { once: true });
+    }
+    navigator.serviceWorker.register('./sw.js').then(reg => {
+      try { reg.update(); } catch (e) {}
+    }).catch(() => {});
   });
 }
